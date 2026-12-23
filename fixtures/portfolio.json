@@ -1,0 +1,27 @@
+{
+  "venues": [
+    {
+      "exchange": "gateio",
+      "instruments": [
+        {"market":"spot","symbol":"BTC_USDT","base":"BTC","quote":"USDT","price":"64000","tick":"0.1","step":"0.000001","multiplier":"1","minSize":"0.00001","minNotional":"1"},
+        {"market":"perp","symbol":"BTC_USDT","base":"BTC","quote":"USDT","price":"64100","tick":"0.1","step":"1","multiplier":"0.0001","minSize":"1","minNotional":"0"}
+      ],
+      "balances": [{"asset":"BTC","free":"0.024","locked":"0.001"},{"asset":"USDT","free":"352","locked":"48"}],
+      "positions": [{"symbol":"BTC_USDT","signedContracts":"-35","entryPrice":"64300","unrealizedPnlUsd":"0.7","leverage":"3","liquidationPrice":"85400"}],
+      "orders": [
+        {"market":"spot","symbol":"BTC_USDT","orderId":"17021","clientOrderId":"desk-btc-1","side":"sell","type":"limit","price":"65500","quantity":"0.002","filled":"0.001","reduceOnly":false,"createdAt":"2026-12-22T09:05:00Z"},
+        {"market":"perp","symbol":"BTC_USDT","orderId":"19405","clientOrderId":null,"side":"buy","type":"limit","price":"62600","quantity":"15","filled":"0","reduceOnly":true,"createdAt":"2026-12-22T10:00:00Z"}
+      ]
+    },
+    {
+      "exchange": "bybit",
+      "instruments": [
+        {"market":"spot","symbol":"ETHUSDT","base":"ETH","quote":"USDT","price":"3200","tick":"0.01","step":"0.0001","multiplier":"1","minSize":"0.0001","minNotional":"5"},
+        {"market":"perp","symbol":"ETHUSDT","base":"ETH","quote":"USDT","price":"3201.31","tick":"0.05","step":"0.01","multiplier":"1","minSize":"0.01","minNotional":"5"}
+      ],
+      "balances":[{"asset":"ETH","free":"0.45","locked":"0"},{"asset":"USDT","free":"640","locked":"60"}],
+      "positions":[{"symbol":"ETHUSDT","signedContracts":"0.12","entryPrice":"3180","unrealizedPnlUsd":"2.5572","leverage":"2","liquidationPrice":"1610"}],
+      "orders":[{"market":"perp","symbol":"ETHUSDT","orderId":"20481","clientOrderId":"desk-eth-2","side":"buy","type":"limit","price":"3090","quantity":"0.05","filled":"0","reduceOnly":false,"createdAt":"2026-12-22T11:10:00Z"}]
+    }
+  ]
+}
