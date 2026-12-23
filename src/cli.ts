@@ -31,12 +31,20 @@ Flatten: --max-notional USD --max-total-notional USD
 `;
 function table(rows: readonly object[], columns?: string[]) {
   if (!rows.length) return '(none)';
-  const keys = columns ?? Object.keys(rows[0]!);
+  const keys = columns ?? [
+    ...new Set(
+      rows.flatMap((row) =>
+        Object.entries(row)
+          .filter(([, value]) => value !== undefined)
+          .map(([key]) => key),
+      ),
+    ),
+  ];
   const cells = [
     keys,
     ...rows.map((row) => keys.map((k) => String((row as Record<string, unknown>)[k] ?? '-'))),
   ];
-  const widths = keys.map((_, i) => Math.max(...cells.map((row) => row[i]!.length)));
+  const widths = keys.map((_, i) => cells.reduce((width, row) => Math.max(width, row[i]!.length), 0));
   return cells
     .map((row) =>
       row
