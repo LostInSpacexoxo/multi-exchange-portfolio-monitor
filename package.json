@@ -5,11 +5,26 @@
   "license": "MIT",
   "repository": "github:LostInSpacexoxo/multi-exchange-portfolio-monitor",
   "type": "module",
-  "engines": { "node": ">=20" },
-  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
   "types": "./dist/index.d.ts",
-  "bin": { "multi-exchange-portfolio-monitor": "dist/cli.js" },
-  "files": ["dist", "fixtures", "src", "tsconfig.json"],
+  "bin": {
+    "multi-exchange-portfolio-monitor": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "fixtures",
+    "scripts/public-smoke.mjs",
+    "src",
+    "tsconfig.json"
+  ],
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "tsc",
@@ -31,5 +46,8 @@
     "bitget-api": "3.4.0",
     "decimal.js": "10.6.0"
   },
-  "devDependencies": { "@types/node": "20.19.27", "typescript": "5.9.3" }
+  "devDependencies": {
+    "@types/node": "20.19.27",
+    "typescript": "5.9.3"
+  }
 }

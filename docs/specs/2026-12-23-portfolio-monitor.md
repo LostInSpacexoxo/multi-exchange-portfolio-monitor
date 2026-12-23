@@ -18,3 +18,7 @@ All ten adapters supply public rules and pricing, private balances, positions, o
 ## Test plan
 
 Exercise SDK-shaped responses, normalization, aggregation, decimal rounding, guards, cross-process journal handling and CLI subprocesses with networking disabled. Typecheck and build. Install both the packed release and local git checkout into temporary consumers and verify the CLI and ESM API. Provide a separate opt-in public-only smoke script. Do not contact production exchanges during development.
+
+## Implementation notes
+
+Spot valuation can cross multiple same-venue pairs to reach USD, USDC or USDT. Unpriced balances retain an unknown USD value. HTX closes carry their cross/isolated routing, Gate requests fractional contract precision, and price-dependent ticks remain inside the protection band. Live actions reserve the entire action ID before the first dispatch. An ambiguous response stops dispatch and leaves its intent available for reconciliation.
