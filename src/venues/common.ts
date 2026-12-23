@@ -41,11 +41,11 @@ interface MarketQuote {
   base: string;
   quote: string;
   price?: Numeric | null;
-  tick: Numeric;
-  step: Numeric;
-  multiplier?: Numeric;
-  minSize?: Numeric;
-  minNotional?: Numeric;
+  tick?: Numeric | null;
+  step?: Numeric | null;
+  multiplier?: Numeric | null;
+  minSize?: Numeric | null;
+  minNotional?: Numeric | null;
 }
 export function instrument({
   exchange,
@@ -56,12 +56,27 @@ export function instrument({
   price,
   tick,
   step,
-  multiplier = 1,
-  minSize = step,
-  minNotional = 0,
+  multiplier,
+  minSize,
+  minNotional,
 }: MarketQuote): Instrument[] {
-  if ((market === 'perp' && !usdQuote(quote)) || price == null || price === '' || !dec(price).gt(0))
+  if (
+    (market === 'perp' && !usdQuote(quote)) ||
+    price == null ||
+    price === '' ||
+    tick == null ||
+    tick === '' ||
+    step == null ||
+    step === '' ||
+    !dec(price).gt(0) ||
+    !dec(tick).gt(0) ||
+    !dec(step).gt(0)
+  )
     return [];
+  const mult = multiplier == null || multiplier === '' ? 1 : multiplier;
+  if (!dec(mult).gt(0)) return [];
+  const resolvedMinSize = minSize == null || minSize === '' ? step : minSize;
+  const resolvedMinNotional = minNotional == null || minNotional === '' ? 0 : minNotional;
   return [
     {
       exchange,
@@ -72,9 +87,9 @@ export function instrument({
       price: positive(price).toFixed(),
       tick: positive(tick).toFixed(),
       step: positive(step).toFixed(),
-      multiplier: positive(multiplier).toFixed(),
-      minSize: dec(minSize).toFixed(),
-      minNotional: dec(minNotional).toFixed(),
+      multiplier: positive(mult).toFixed(),
+      minSize: dec(resolvedMinSize).toFixed(),
+      minNotional: dec(resolvedMinNotional).toFixed(),
     },
   ];
 }
