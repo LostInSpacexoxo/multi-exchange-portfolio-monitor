@@ -1,35 +1,150 @@
 import type { RestClient } from 'gateio-api';
 import { dec } from '../model.js';
-import { Book, abs, id, instrument, mid, numbered, numberArg, quantum, signed, sub, type Driver } from './common.js';
+import { Book, abs, id, instrument, mid, numbered, quantum, signed, sub, type Driver } from './common.js';
 const settle = 'usdt' as const;
-export function gateio(c: RestClient): Driver {
+export function gateio(client: RestClient): Driver {
   return {
     async markets() {
-      const [pairs,tickers,contracts] = await Promise.all([c.getSpotCurrencyPairs(),c.getSpotTicker(),
-        numbered(page=>c.getFuturesContracts({settle,limit:100,offset:(page-1)*100}),100)]);
-      const prices = new Map(tickers.map(t=>[t.currency_pair,mid(t.highest_bid,t.lowest_ask)]));
-      return [...pairs.filter(i=>i.trade_status==='tradable').flatMap(i=>instrument('gateio','spot',id(i.id),id(i.base),id(i.quote),
-        prices.get(id(i.id)),quantum(i.precision!),quantum(i.amount_precision!),1,i.min_base_amount,i.min_quote_amount)),
-        ...contracts.filter(i=>i.type==='direct' && !i.in_delisting).flatMap(i=>instrument('gateio','perp',id(i.name),id(i.name).split('_')[0]!,
-          'USDT',i.mark_price,i.order_price_round!,i.enable_decimal?i.order_size_min!:1,i.quanto_multiplier!,i.order_size_min))];
+      const [pairs, tickers, contracts] = await Promise.all([
+        client.getSpotCurrencyPairs(),
+        client.getSpotTicker(),
+        numbered((page) => client.getFuturesContracts({ settle, limit: 100, offset: (page - 1) * 100 }), 100),
+      ]);
+      const prices = new Map(tickers.map((t) => [t.currency_pair, mid(t.highest_bid, t.lowest_ask)]));
+      return [
+        ...pairs
+          .filter((i) => i.trade_status === 'tradable')
+          .flatMap((i) =>
+            instrument({
+              exchange: 'gateio',
+              market: 'spot',
+              symbol: id(i.id),
+              base: id(i.base),
+              quote: id(i.quote),
+              price: prices.get(id(i.id)),
+              tick: quantum(i.precision!),
+              step: quantum(i.amount_precision!),
+              multiplier: 1,
+              minSize: i.min_base_amount,
+              minNotional: i.min_quote_amount,
+            }),
+          ),
+        ...contracts
+          .filter((i) => i.type === 'direct' && !i.in_delisting)
+          .flatMap((i) =>
+            instrument({
+              exchange: 'gateio',
+              market: 'perp',
+              symbol: id(i.name),
+              base: id(i.name).split('_')[0]!,
+              quote: 'USDT',
+              price: i.mark_price,
+              tick: i.order_price_round!,
+              step: i.enable_decimal ? i.order_size_min! : 1,
+              multiplier: i.quanto_multiplier!,
+              minSize: i.order_size_min,
+            }),
+          ),
+      ];
     },
     async account(markets) {
-      const b=new Book('gateio',markets);
-      const [spot,fut,positions,groups,orders] = await Promise.all([c.getSpotAccounts(),c.getFuturesAccount({settle}),
-        numbered(page=>c.getFuturesPositions({settle,holding:true,limit:100,offset:(page-1)*100}),100),
-        c.getSpotOpenOrders({account:'spot',limit:100}),numbered(page=>c.getFuturesOrders({settle,status:'open',limit:100,offset:(page-1)*100}),100)]);
-      spot.forEach(x=>b.balance(id(x.currency),x.available!,x.locked!));
-      b.balance(fut.currency,fut.available,sub(fut.total,fut.available));
-      positions.forEach(x=>b.position(id(x.contract),x.size!,x.entry_price!,x.unrealised_pnl,x.leverage,x.liq_price,x.mode));
+      const account = new Book('gateio', markets);
+      const [spot, fut, positions, groups, orders] = await Promise.all([
+        client.getSpotAccounts(),
+        client.getFuturesAccount({ settle }),
+        numbered(
+          (page) =>
+            client.getFuturesPositions({ settle, holding: true, limit: 100, offset: (page - 1) * 100 }),
+          100,
+        ),
+        client.getSpotOpenOrders({ account: 'spot', limit: 100 }),
+        numbered(
+          (page) => client.getFuturesOrders({ settle, status: 'open', limit: 100, offset: (page - 1) * 100 }),
+          100,
+        ),
+      ]);
+      spot.forEach((x) => account.balance(id(x.currency), x.available!, x.locked!));
+      account.balance(fut.currency, fut.available, sub(fut.total, fut.available));
+      positions.forEach((x) =>
+        account.position({
+          symbol: id(x.contract),
+          signedSize: x.size!,
+          entry: x.entry_price!,
+          pnl: x.unrealised_pnl,
+          leverage: x.leverage,
+          liquidation: x.liq_price,
+          mode: x.mode,
+        }),
+      );
       for (const g of groups) {
-        const list=g.total>g.orders.length ? await numbered(page=>c.getSpotOrders({currency_pair:g.currency_pair,status:'open',page,limit:100}),100):g.orders;
-        list.forEach(x=>b.order('spot',x.currency_pair,id(x.id),x.text,x.side,x.type??'limit',x.price??null,x.amount,x.filled_amount??sub(x.amount,x.left!),false,x.create_time_ms));
+        const list =
+          g.total > g.orders.length
+            ? await numbered(
+                (page) =>
+                  client.getSpotOrders({ currency_pair: g.currency_pair, status: 'open', page, limit: 100 }),
+                100,
+              )
+            : g.orders;
+        list.forEach((x) => {
+          const quote = x.type === 'market' && x.side === 'buy';
+          const filled = quote ? x.filled_total : x.filled_amount;
+          account.order({
+            market: 'spot',
+            symbol: x.currency_pair,
+            orderId: id(x.id),
+            clientId: x.text,
+            direction: x.side,
+            type: x.type ?? 'limit',
+            price: x.price ?? null,
+            quantity: x.amount,
+            filled: filled ?? sub(x.amount, x.left!),
+            reduceOnly: false,
+            time: x.create_time_ms,
+            quantityUnit: quote ? 'quote' : 'base',
+          });
+        });
       }
-      orders.forEach(x=>b.order('perp',x.contract,id(x.id),x.text,dec(x.size).gt(0)?'buy':'sell','limit',x.price??null,abs(x.size),
-        sub(abs(x.size),abs(x.left!)),x.is_reduce_only??x.reduce_only??false,x.create_time && x.create_time*1000));
-      return b;
+      orders.forEach((x) =>
+        account.order({
+          market: 'perp',
+          symbol: x.contract,
+          orderId: id(x.id),
+          clientId: x.text,
+          direction: dec(x.size).gt(0) ? 'buy' : 'sell',
+          type: 'limit',
+          price: x.price ?? null,
+          quantity: abs(x.size),
+          filled: sub(abs(x.size), abs(x.left!)),
+          reduceOnly: x.is_reduce_only ?? x.reduce_only ?? false,
+          time: x.create_time && x.create_time * 1000,
+        }),
+      );
+      return account;
     },
-    async cancel(o) {return id((await (o.market==='spot'?c.cancelSpotOrder({order_id:o.orderId,currency_pair:o.symbol}):c.cancelFuturesOrder({settle,order_id:o.orderId}))).id);},
-    async close(o) {return id((await c.submitFuturesOrder({settle,contract:o.symbol,size:numberArg(signed(o.quantity,o.side)),price:o.limitPrice,tif:'ioc',reduce_only:true})).id);}
+    async cancel(o) {
+      return id(
+        (
+          await (o.market === 'spot'
+            ? client.cancelSpotOrder({ order_id: o.orderId, currency_pair: o.symbol })
+            : client.cancelFuturesOrder({ settle, order_id: o.orderId }))
+        ).id,
+      );
+    },
+    async close(o) {
+      return id(
+        (
+          await client.submitFuturesOrder({
+            settle,
+            contract: o.symbol,
+            // Gate's decimal-size protocol uses a string. The 1.8.0 declaration describes integer mode.
+            // @ts-expect-error Fractional contract sizes are accepted with X-Gate-Size-Decimal.
+            size: signed(o.quantity, o.side),
+            price: o.limitPrice,
+            tif: 'ioc',
+            reduce_only: true,
+          })
+        ).id,
+      );
+    },
   };
 }
