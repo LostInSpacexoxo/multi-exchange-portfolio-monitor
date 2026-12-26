@@ -1,22 +1,27 @@
 # multi-exchange-portfolio-monitor
 
-## Install from GitHub
+Install from npm with Node.js 20+:
 
-Use Node.js 20 or later. GitHub installation is available while npm publishing is rate-limited.
+```sh
+npm install multi-exchange-portfolio-monitor
+npx multi-exchange-portfolio-monitor --help
+npx multi-exchange-portfolio-monitor snapshot --fixture node_modules/multi-exchange-portfolio-monitor/fixtures/portfolio.json
+```
+
+Or install from GitHub:
+
+```sh
+npm install git+https://github.com/LostInSpacexoxo/multi-exchange-portfolio-monitor.git
+npx multi-exchange-portfolio-monitor --help
+```
+
+Or build from a local checkout:
 
 ```sh
 git clone https://github.com/LostInSpacexoxo/multi-exchange-portfolio-monitor.git
 cd multi-exchange-portfolio-monitor
 npm install
 node dist/cli.js snapshot --fixture fixtures/portfolio.json
-```
-
-To install the library and CLI in another project, run these commands from that project.
-
-```sh
-npm install git+https://github.com/LostInSpacexoxo/multi-exchange-portfolio-monitor.git
-npm exec --offline -- multi-exchange-portfolio-monitor --help
-npm exec --offline -- multi-exchange-portfolio-monitor snapshot --fixture node_modules/multi-exchange-portfolio-monitor/fixtures/portfolio.json
 ```
 
 This MIT-licensed TypeScript ESM package combines spot balances, perpetual positions and open orders across ten exchanges. It uses the Siebly SDKs because they are easy to use. They handle request signing and provide typed models and consistent exchange wrappers. The monitor adds decimal valuation, exposure aggregation and journaled panic actions. It collects no telemetry.
